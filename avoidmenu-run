@@ -2,37 +2,37 @@
 
 OPTIND=1
 
-limit_check_delay="0.003"
-bounce_delay="1.0"
+cursor_check_delay="0.003"
+bounce_speed="1.0"
 app_switch_check_delay=0
 limit_y="7"
 
 show_help () {
 	echo "
-Usage: avoidmenu [options] <start <app name>|stop|status>
+	Usage:
+	$ avoidmenu [ options ] [ start <app name> | stop | status ]
 
-Options:
--h	show usage
--d	limit check delay - lower is better, but harder on CPU (default: 0.003)
--b	bounce delay - higher means faster bounce-back to Y limit (default: 1.0)
--s	app switch check delay - lower means higher check rate (default: 0.0)
--l	Y limit - pixels from top of screen, sets no-go zone (default: 7)
+	Options:
+	-h	show usage
+	-d	cursor check delay - lower is smoother, but harder on CPU (default: 0.003)
+	-b	bounce speed - higher means faster bounce-back to Y limit (default: 1.0)
+	-s	app switch check delay - higher means lower check rate (default: 0)
+	-l	Y limit - pixel count from top of screen, sets no-go zone (default: 7)
 
-Examples:
-$ avoidmenu -d 0.001 -b 2.1 -s 0 -l 60 start 'Google Chrome.app'
-$ avoidmenu start iTerm.app
-$ avoidmenu stop
-$ avoidmenu status
-
-"
+	Examples:
+	$ avoidmenu -d 0.001 -b 2.1 -s 0 -l 60 start 'Google Chrome.app'
+	$ avoidmenu start iTerm.app
+	$ avoidmenu stop
+	$ avoidmenu status
+	"
 }
 
 while getopts "hd:b:s:l:" opt; do
   case "$opt" in
     h)  show_help
         exit 0 ;;
-    d)  limit_check_delay=$OPTARG ;;
-    b)  bounce_delay=$OPTARG ;;
+    d)  cursor_check_delay=$OPTARG ;;
+    b)  bounce_speed=$OPTARG ;;
     s)  app_switch_check_delay=$OPTARG ;;
     l)  limit_y=$OPTARG ;;
   esac
@@ -53,7 +53,7 @@ app="$2"
 case $cmd in
 	start)
 		if [ $(ps -ef | grep [a]voidmenu-daemon.sh | wc -m | xargs) -lt 1 ] ; then
-			~/.local/share/avoidmenu/avoidmenu-daemon.sh "$app" $limit_check_delay $limit_y $bounce_delay $app_switch_check_delay &
+			~/.local/share/avoidmenu/avoidmenu-daemon.sh "$app" $cursor_check_delay $limit_y $bounce_speed $app_switch_check_delay &
 		else
 			running_name="$(ps -eo pid,command | grep [a]voidmenu-daemon.sh | awk '{$1=$2=$3=""; print $0}' | xargs | rev | cut -d' ' -f5- | rev)"
 			echo "Another instance is already running for '$running_name'. To stop it, run:"
@@ -67,13 +67,14 @@ case $cmd in
 		done
 		pid="$(ps -e | grep [a]voidmenu-daemon.sh | grep "$app" | cut -d' ' -f1 | xargs)"
 		{ kill $pid && wait $pid; } &>/dev/null
+		rm /tmp/avoidmenu_on
 		;;
 	status)
 		if [ $(ps -ef | grep [a]voidmenu-daemon.sh | wc -m | xargs) -lt 1 ] ; then
 			echo "avoidmenu is not running."
 		else
 			running_name="$(ps -eo pid,command | grep [a]voidmenu-daemon.sh | awk '{$1=$2=$3=""; print $0}' | xargs | rev | cut -d' ' -f5- | rev)"
-			echo "avoidmenu is avoiding the menu when '$running_name' is active."
+			echo "avoidmenu is avoiding the menu bar when '$running_name' is active."
 		fi
 		;;
 esac
