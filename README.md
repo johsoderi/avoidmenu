@@ -18,13 +18,13 @@ You might need to fiddle with the values to get it running smooth without puttin
 
 **Regarding the 7.6 MiB binary:** I couldn't get autopy.mouse to work in python 3 on my M1 machine, but YMMV.
 `avoidmenu-do` is a portable binary made with pyinstaller, for those who don't want to muck around with Python 2.7 modules.
-It is used by default, but you can use `avoidmenu-do.py` instead, by (un)commenting the relevant lines in `avoidmenu-daemon.sh`.
+The binary is used by default, but you can use `avoidmenu-do.py` if you prefer, by (un)commenting the relevant lines in `avoidmenu-daemon.sh`.
 
 Tested in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
 
 ## Installation
 ```
-mkdir -p ~/.local/share
+mkdir -p ~/.local/share    # -p creates any dirs that aren't already there
 cd ~/.local/share
 git clone https://gitlab.com/johsoderi/avoidmenu.git
 mkdir -p ~/.local/bin
@@ -53,4 +53,4 @@ $ avoidmenu status
 ```
 
 ## Authors and acknowledgments
-By johsoderi. Inspired by Jarda Dvořák's answer to [this Apple.StackExchange question.](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
+By johsoderi. Inspired by Jarda Dvořák's answer to [this apple.stackexchange question.](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
