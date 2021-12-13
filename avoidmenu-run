@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+
+OPTIND=1
+
+limit_check_delay="0.003"
+bounce_delay="1.0"
+app_switch_check_delay=0
+limit_y="7"
+
+show_help () {
+	echo "
+Usage: avoidmenu [options] <start <app name>|stop|status>
+
+Options:
+-h	show usage
+-d	limit check delay - lower is better, but harder on CPU (default: 0.003)
+-b	bounce delay - higher means faster bounce-back to Y limit (default: 1.0)
+-s	app switch check delay - lower means higher check rate (default: 0.0)
+-l	Y limit - pixels from top of screen, sets no-go zone (default: 7)
+
+Examples:
+$ avoidmenu -d 0.001 -b 2.1 -s 0 -l 60 start 'Google Chrome.app'
+$ avoidmenu start iTerm.app
+$ avoidmenu stop
+$ avoidmenu status
+
+"
+}
+
+while getopts "hd:b:s:l:" opt; do
+  case "$opt" in
+    h)  show_help
+        exit 0 ;;
+    d)  limit_check_delay=$OPTARG ;;
+    b)  bounce_delay=$OPTARG ;;
+    s)  app_switch_check_delay=$OPTARG ;;
+    l)  limit_y=$OPTARG ;;
+  esac
+done
+
+shift $((OPTIND-1))
+
+[ "${1:-}" = "--" ] && shift
+
+if [ $# -lt 1 ] ; then
+	show_help
+	exit 0
+fi
+
+cmd="$1"
+app="$2"
+
+case $cmd in
+	start)
+		if [ $(ps -ef | grep [a]voidmenu-daemon.sh | wc -m | xargs) -lt 1 ] ; then
+			~/.local/share/avoidmenu/avoidmenu-daemon.sh "$app" $limit_check_delay $limit_y $bounce_delay $app_switch_check_delay &
+		else
+			running_name="$(ps -eo pid,command | grep [a]voidmenu-daemon.sh | awk '{$1=$2=$3=""; print $0}' | xargs | rev | cut -d' ' -f5- | rev)"
+			echo "Another instance is already running for '$running_name'. To stop it, run:"
+			echo "$ avoidmenu stop"
+		fi
+		;;
+	stop)
+		pids="$(ps -ef | grep [a]voidmenu-do | awk '{print $2}' | xargs)"
+		for pid in $pids; do
+			kill -9 "$pid" &>/dev/null
+		done
+		pid="$(ps -e | grep [a]voidmenu-daemon.sh | grep "$app" | cut -d' ' -f1 | xargs)"
+		{ kill $pid && wait $pid; } &>/dev/null
+		;;
+	status)
+		if [ $(ps -ef | grep [a]voidmenu-daemon.sh | wc -m | xargs) -lt 1 ] ; then
+			echo "avoidmenu is not running."
+		else
+			running_name="$(ps -eo pid,command | grep [a]voidmenu-daemon.sh | awk '{$1=$2=$3=""; print $0}' | xargs | rev | cut -d' ' -f5- | rev)"
+			echo "avoidmenu is avoiding the menu when '$running_name' is active."
+		fi
+		;;
+esac
