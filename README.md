@@ -53,4 +53,4 @@ $ avoidmenu status
 ```
 
 ## Authors and acknowledgments
-By johsoderi. Inspired by Jarda Dvořák's answer to [this apple.stackexchange question.](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
+By johsoderi, dec 2021. Based on Jarda Dvořák's answer to [this apple.stackexchange question.](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
