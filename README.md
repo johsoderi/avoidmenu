@@ -3,10 +3,13 @@
 Avoid accidentally unhiding the macOS menu bar when using an app in fullscreen
 
 ## Description
-### Problem:
+<details><summary>Show gif: The problem</summary>
 ![problem](https://me.qr.ax/random/problem.gif)
-### "Solution":
+</details>
+
+<details><summary>Show gif: The "solution"</summary>
 ![solution](https://me.qr.ax/random/solution.gif)
+</details>
 
 The auto-hiding menu bar in macOS fullscreen mode can be a pain in the rear end when you're using an app with its own menues/tabs at the top of the screen.
 Searching for a solution to this problem, the only one I found that did anything for me was to use the Python module `autopy`, specifically the `autopy.mouse` part.
@@ -16,14 +19,13 @@ This method is of course janky as whole h***, and not an ideal solution in any s
 
 You might need to fiddle with the values to get it running smooth without putting unnecessary strain on your CPU.
 
-**Regarding the 7.6 MiB binary:** I couldn't get autopy.mouse to work in python 3 on my M1 machine, but YMMV.
-`avoidmenu-do` is a portable binary made with pyinstaller, for those who don't want to muck around with Python 2.7 modules.
-The binary is used by default, but you can use `avoidmenu-do.py` if you prefer, by (un)commenting the relevant lines in `avoidmenu-daemon.sh`.
+Regarding the use of Python 2.7: I couldn't get autopy.mouse to work in python 3 on my M1 machine, but YMMV.
 
 Tested in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
 
 ## Installation
 ```
+pip install autopy
 mkdir -p ~/.local/share    # -p creates any dirs that aren't already there
 cd ~/.local/share
 git clone https://gitlab.com/johsoderi/avoidmenu.git
@@ -47,7 +49,7 @@ Options:
 
 Examples:
 $ avoidmenu -d 0.001 -b 2.1 -s 0 -l 60 start 'Google Chrome.app'
-$ avoidmenu start iTerm.app
+$ avoidmenu start 'iTerm.app'
 $ avoidmenu stop
 $ avoidmenu status
 ```
