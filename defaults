@@ -1,0 +1,5 @@
+cursor_check_delay="0.003"
+app_switch_check_delay="0.1"
+bounce_speed="1.0"
+limit_y="7"
+python_path="/usr/local/bin/python"

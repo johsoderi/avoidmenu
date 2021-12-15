@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+
+dirpath="$(dirname "$(readlink "$0")")"
+
+source "$dirpath"/defaults
+
+show_help () {
+echo "avoidmenu by johsoderi - v1.0 december 2021
+
+usage: $(basename "$0") [OPTIONS] start|restart [APPNAME]
+  or   $(basename "$0") add|remove APPNAME
+  or   $(basename "$0") status|stop
+
+options:
+  -c float	cursor check delay - lower is smoother, but harder on CPU (default: $cursor_check_delay)
+  -a float	app switch check delay - higher means lower check rate (default: $app_switch_check_delay)
+  -b float	bounce speed - higher means faster bounce-back to y limit (default: $bounce_speed)
+  -y int	y limit - pixel count from top of screen, sets no-go zone (default: $limit_y)
+  -p string	path to python 2.7 executable (default: $python_path)
+
+commands:
+  start			start the daemon, optionally add an app to app list
+  stop			stop the daemon
+  restart		restart the daemon
+  status		print daemon status & app list
+  add APPNAME		add an app to app list (activate daemon when app is frontmost)
+  remove APPNAME	remove an app from app list
+
+examples:
+  $(basename "$0") -c 0.001 -b 0.1 -a 0.2 -y 30 -p '/path/to/python' start 'Google Chrome.app'
+  $(basename "$0") start
+  $(basename "$0") stop
+  $(basename "$0") restart
+  $(basename "$0") status
+  $(basename "$0") add iTerm.app
+  $(basename "$0") remove 'Finder.app'
+"
+}
+
+OPTIND=1
+while getopts "hc:b:a:y:p:" opt; do
+  case "$opt" in
+    h)  show_help
+        exit 0 ;;
+    c)  cursor_check_delay=$OPTARG ;;
+    a)  app_switch_check_delay=$OPTARG ;;
+    b)  bounce_speed=$OPTARG ;;
+    y)  limit_y=$OPTARG ;;
+    p)  python_path=$OPTARG ;;
+  esac
+done
+
+shift $((OPTIND-1))
+
+[ "${1:-}" = "--" ] && shift
+
+if [ $# -lt 1 ] ; then
+	show_help
+	exit 0
+fi
+
+cmd="$1"
+app="$2"
+
+python_check=$("$python_path" -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null | grep -q '2.7' ; echo $?)
+autopy_check=$("$python_path" -c "import autopy.mouse" &>/dev/null ; echo $?)
+
+mkdir -p "$dirpath"/tmp
+mkdir -p "$dirpath"/active_apps
+
+dirpath_b64=$(echo -n "$dirpath" | base64)
+python_path_b64=$(echo -n "$python_path" | base64)
+
+case $cmd in
+	add)	
+		if [ -z "$app" ] ; then
+			echo "no app name given" ; exit 1
+		else
+			app_b64="$(echo -n "$app" | base64)"
+			touch "$dirpath"/active_apps/"$app_b64" && echo "$app added to app list"
+		fi
+		;;
+	remove)	
+		if [ -z "$app" ] ; then
+			echo "no app name given" ; exit 1
+		else
+			app_b64="$(echo -n "$app" | base64)"
+			rm "$dirpath"/active_apps/"$app_b64" &>/dev/null && echo "$app removed from app list" || echo "$app not found in app list"
+		fi
+		;;
+	start)
+		if [ $python_check -ne 0 ] ; then echo "error: python 2.7 not detected, fix path" ; fi
+		if [ $autopy_check -ne 0 ] ; then echo "error: python module 'autopy' not detected, run 'pip install autopy'" ; exit 1 ; fi
+		if [ -f "$dirpath"/tmp/avoidmenu-daemon-pid ] ; then
+			echo "daemon is already running"
+		else
+			"$dirpath"/avoidmenu-daemon $cursor_check_delay $limit_y $bounce_speed $app_switch_check_delay "$dirpath_b64" "$python_path_b64" &
+			echo $! >"$dirpath"/tmp/avoidmenu-daemon-pid
+			echo "avoidmenu daemon started"
+			if [ ! -z "$app" ] ; then
+				app_b64="$(echo -n "$app" | base64)"
+				touch "$dirpath"/active_apps/"$app_b64" && echo "$app added to app list"
+			fi
+		fi
+		;;
+	stop)
+		if [ -f "$dirpath"/tmp/avoidmenu-daemon-pid ] ; then
+			daemon_pid=$(cat "$dirpath"/tmp/avoidmenu-daemon-pid)
+			kill -9 "$daemon_pid"
+			rm "$dirpath"/tmp/avoidmenu-daemon-pid &>/dev/null
+		fi
+		if [ -f "$dirpath"/tmp/avoidmenu-do-pid ] ; then
+			do_pid=$(cat "$dirpath"/tmp/avoidmenu-do-pid)
+			kill -9 "$do_pid"
+			rm "$dirpath"/tmp/avoidmenu-do-pid &>/dev/null
+		fi
+		rm "$dirpath"/tmp/avoidmenu_on &>/dev/null
+		rm "$dirpath"/tmp/current_app &>/dev/null
+		rm -rf "$dirpath"/tmp &>/dev/null
+		echo "avoidmenu daemon killed"
+		;;
+	restart)
+		if [ $python_check -ne 0 ] ; then echo "error: python 2.7 not detected, fix path" ; fi
+		if [ $autopy_check -ne 0 ] ; then echo "error: python module 'autopy' not detected, run 'pip install autopy'" ; exit 1 ; fi
+		if [ -f "$dirpath"/tmp/avoidmenu-daemon-pid ] ; then
+			daemon_pid=$(cat "$dirpath"/tmp/avoidmenu-daemon-pid)
+			kill -9 "$daemon_pid"
+			rm "$dirpath"/tmp/avoidmenu-daemon-pid &>/dev/null
+		fi
+		if [ -f "$dirpath"/tmp/avoidmenu-do-pid ] ; then
+			do_pid=$(cat "$dirpath"/tmp/avoidmenu-do-pid)
+			kill -9 "$do_pid"
+			rm "$dirpath"/tmp/avoidmenu-do-pid &>/dev/null
+		fi
+		rm "$dirpath"/tmp/avoidmenu_on &>/dev/null
+		rm "$dirpath"/tmp/current_app &>/dev/null
+		rm "$dirpath"/tmp/* &>/dev/null
+		echo "avoidmenu daemon killed"
+		"$dirpath"/avoidmenu-daemon $cursor_check_delay $limit_y $bounce_speed $app_switch_check_delay "$dirpath_b64" "$python_path_b64" &
+		echo $! >"$dirpath"/tmp/avoidmenu-daemon-pid
+		echo "avoidmenu daemon restarted"
+		if [ ! -z "$app" ] ; then
+			app_b64="$(echo -n "$app" | base64)"
+			touch "$dirpath"/active_apps/"$app_b64" && echo "$app added to app list"
+		fi
+		;;
+	status)
+		echo ""
+		if [ -f "$dirpath"/tmp/avoidmenu-daemon-pid ] ; then
+			echo "          * avoidmenu daemon is alive *"
+		else
+			echo "           * avoidmenu daemon is dead *"
+		fi
+		echo ""
+		echo " --------------- current settings ---------------"
+		echo "  cursor check delay:  $cursor_check_delay"
+		echo "  app switch check delay:  $app_switch_check_delay"
+		echo "  bounce speed:  $bounce_speed"
+		echo "  y limit:  $limit_y"
+		echo "  python path:  $python_path"
+		echo ""
+		echo " ------------------- app list -------------------"
+		for app_b64 in "$dirpath"/active_apps/* ; do
+			echo "  - $(basename "$app_b64" | base64 -d)"
+		done
+		echo ""
+		;;
+esac
