@@ -11,17 +11,17 @@ Avoid accidentally unhiding the macOS menu bar when using an app in fullscreen
 ![solution](https://me.qr.ax/random/solution.gif)
 </details>
 
-The auto-hiding menu bar in macOS fullscreen mode can be a pain in the rear end when you're using an app with its own menues/tabs at the top of the screen.
+The auto-hiding menu bar in macOS fullscreen mode can be a pain in the rear end when you're using an app with its own menues/tabs/anything at the top of the screen.
 Searching for a solution to this problem, the only one I found that did anything for me was to use the Python module `autopy`, specifically the `autopy.mouse` part.
 
-The way it prevents the menu bar from unhiding is to literally move the cursor down whenever it comes close to the trigger area.
-This method is of course janky as whole h***, and not an ideal solution in any shape or form. That said, it's fairly effective.
+The way it prevents the menu bar from unhiding is to literally move the cursor back down whenever it comes close to the trigger area.
+This method is of course janky af, and not an ideal solution in any shape or form.
 
-You might need to fiddle with the values to get it running smooth without putting unnecessary strain on your CPU.
+That said, it's fairly effective so I made an attempt at daemonizing it.
 
-Regarding the use of Python 2.7: I couldn't get autopy.mouse to work in python 3 on my M1 machine, but YMMV.
+Tested with bash 5 in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
 
-Tested in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
+Regarding the use of Python 2.7: I couldn't get autopy.mouse to work in Python 3 on my M1 machine, YMMV.
 
 ## Installation
 ```
@@ -30,7 +30,7 @@ mkdir -p ~/.local/share    # -p creates any dirs that aren't already there
 cd ~/.local/share
 git clone https://gitlab.com/johsoderi/avoidmenu.git
 mkdir -p ~/.local/bin
-ln -s ~/.local/share/avoidmenu/avoidmenu-run ~/.local/bin/avoidmenu
+ln -s ~/.local/share/avoidmenu/avoidmenu-ctrl ~/.local/bin/avoidmenu
 ```
 If `~/.local/bin/` is not in path, add this line to your `~/.bash_profile` or `~/.zshrc` :
 ```
@@ -38,20 +38,33 @@ export PATH=$PATH:~/.local/bin
 ```
 ## Usage
 ```
-$ avoidmenu [ options ] [ start <app name> | stop | status ]
+usage: avoidmenu [OPTIONS] start|restart [APPNAME]
+  or   avoidmenu add|remove APPNAME
+  or   avoidmenu status|stop
 
-Options:
--h	show usage
--d	cursor check delay - lower is smoother, but harder on CPU (default: 0.003)
--b	bounce speed - higher means faster bounce-back to Y limit (default: 1.0)
--s	app switch check delay - higher means lower check rate (default: 0)
--l	Y limit - pixel count from top of screen, sets no-go zone (default: 7)
+options:
+  -c float	cursor check delay - lower is smoother, but harder on CPU (default: 0.003)
+  -a float	app switch check delay - higher means lower check rate (default: 0.1)
+  -b float	bounce speed - higher means faster bounce-back to y limit (default: 1.0)
+  -y int	y limit - pixel count from top of screen, sets no-go zone (default: 7)
+  -p string	path to python 2.7 executable (default: /usr/local/bin/python)
 
-Examples:
-$ avoidmenu -d 0.001 -b 2.1 -s 0 -l 60 start 'Google Chrome.app'
-$ avoidmenu start 'iTerm.app'
-$ avoidmenu stop
-$ avoidmenu status
+commands:
+  start			start the daemon, optionally add an app to app list
+  stop			stop the daemon
+  restart		restart the daemon
+  status		print daemon status & app list
+  add APPNAME		add an app to app list (activate daemon when app is frontmost)
+  remove APPNAME	remove an app from app list
+
+examples:
+  avoidmenu -c 0.001 -b 0.1 -a 0.2 -y 30 -p '/path/to/python' start 'Google Chrome.app'
+  avoidmenu start
+  avoidmenu stop
+  avoidmenu -b 0.8 -y 10 restart
+  avoidmenu status
+  avoidmenu add iTerm.app
+  avoidmenu remove 'Finder.app'
 ```
 
 ## Authors and acknowledgments
