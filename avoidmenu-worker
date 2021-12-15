@@ -14,15 +14,15 @@ try:
     bounce_speed = float(argv[3])
 except:
     print("Missing arg(s), using defaults")
-    print("Writing " + dirpath + "/tmp/avoidmenu_on")
-    with open(dirpath + "/tmp/avoidmenu_on", "w") as f:
+    print("Writing " + dirpath + "/tmp/triggered")
+    with open(dirpath + "/tmp/triggered", "w") as f:
         f.write("stand-alone mode")
     update_delay = 0.003
     limit_y = 7
     bounce_speed = 1.0
 
 while True:
-	if (path.isfile(dirpath + "/tmp/avoidmenu_on")):
+	if (path.isfile(dirpath + "/tmp/triggered")):
 		x, y = mouse.location()
 		if y < limit_y:
 			mouse.move(x, (y+bounce_speed))

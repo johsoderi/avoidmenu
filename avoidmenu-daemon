@@ -8,25 +8,26 @@ dirpath=$(echo -n "$5" | base64 -d)
 python_path=$(echo -n "$6" | base64 -d)
 current_app=
 
-"$python_path" "$dirpath"/avoidmenu-do "$cursor_check_delay" "$limit_y" "$bounce_speed" &
-echo $! >"$dirpath"/tmp/avoidmenu-do-pid
+mkdir -p "$dirpath"/tmp
+"$python_path" "$dirpath"/avoidmenu-worker "$cursor_check_delay" "$limit_y" "$bounce_speed" &>/dev/null &
+echo -n $! >"$dirpath"/tmp/avoidmenu-worker-pid
 touch "$dirpath"/tmp/current_app
 
 while [ 1 ] ; do
 	current_app_ascii="$(osascript -e 'get name of (info for (path to frontmost application))')"
 	current_app="$(echo -n "$current_app_ascii" | base64)"
-	if [[ "$(cat "$dirpath"/tmp/current_app)" != "$current_app" ]] ; then
+	if [[ "$(cat "$dirpath"/tmp/current_app 2>/dev/null)" != "$current_app" ]] ; then
 		app_in_list=0
 		echo -n "$current_app" >"$dirpath"/tmp/current_app
-		for list_app in "$dirpath"/active_apps/* ; do
+		for list_app in "$dirpath"/trigger_apps/* ; do
 			list_app="$(basename "$list_app")"
 			if [[ "$current_app" == "$list_app" ]] ; then
-				touch "$dirpath"/tmp/avoidmenu_on
+				touch "$dirpath"/tmp/triggered
 				app_in_list=1
 			fi
 		done
 		if [ $app_in_list -eq 0 ] ; then
-			rm "$dirpath"/tmp/avoidmenu_on &>/dev/null
+			rm "$dirpath"/tmp/triggered &>/dev/null
 		fi
 	fi
 	sleep $app_switch_check_delay
