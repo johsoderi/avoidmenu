@@ -37,31 +37,34 @@ If `~/.local/bin/` is not in path, add this line to your `~/.bash_profile` or `~
 export PATH=$PATH:~/.local/bin
 ```
 ## Usage
+<img src="./screenshots/status1.png"  style="height:30%; width:30%" >
+
 ```
 usage: avoidmenu [OPTIONS] start|restart [APPNAME]
   or   avoidmenu add|remove APPNAME
   or   avoidmenu status|stop
 
 options:
-  -c float	cursor check delay - lower is smoother, but harder on CPU (default: 0.003)
-  -a float	app switch check delay - higher means lower check rate (default: 0.1)
-  -b float	bounce speed - higher means faster bounce-back to y limit (default: 1.0)
-  -y int	y limit - pixel count from top of screen, sets no-go zone (default: 7)
-  -p string	path to python 2.7 executable (default: /usr/local/bin/python)
+  -c float	cursor check delay - lower is smoother, but harder on CPU (default: $cursor_check_delay)
+  -a float	app switch check delay - higher means lower check rate (default: $app_switch_check_delay)
+  -b float	bounce speed - higher means faster bounce-back to y limit (default: $bounce_speed)
+  -y int	y limit - pixel count from top of screen, sets no-go zone (default: $limit_y)
+  -p string	path to python 2.7 executable (default: $python_path)
+  -q		quiet mode - suppress non-error messages
 
 commands:
-  start			start the daemon, optionally add an app to app list
+  start			start the daemon, optionally add an app to trigger app list
   stop			stop the daemon
   restart		restart the daemon
-  status		print daemon status & app list
-  add APPNAME		add an app to app list (activate daemon when app is frontmost)
-  remove APPNAME	remove an app from app list
+  status		print daemon status & trigger app list
+  add APPNAME		add an app to trigger app list
+  remove APPNAME|all	remove an app from trigger app list, or empty list with 'all'
 
 examples:
   avoidmenu -c 0.001 -b 0.1 -a 0.2 -y 30 -p '/path/to/python' start 'Google Chrome.app'
   avoidmenu start
   avoidmenu stop
-  avoidmenu -b 0.8 -y 10 restart
+  avoidmenu restart
   avoidmenu status
   avoidmenu add iTerm.app
   avoidmenu remove 'Finder.app'
