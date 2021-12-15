@@ -45,11 +45,11 @@ usage: avoidmenu [OPTIONS] start|restart [APPNAME]
   or   avoidmenu status|stop
 
 options:
-  -c float	cursor check delay - lower is smoother, but harder on CPU (default: $cursor_check_delay)
-  -a float	app switch check delay - higher means lower check rate (default: $app_switch_check_delay)
-  -b float	bounce speed - higher means faster bounce-back to y limit (default: $bounce_speed)
-  -y int	y limit - pixel count from top of screen, sets no-go zone (default: $limit_y)
-  -p string	path to python 2.7 executable (default: $python_path)
+  -c float	cursor check delay - lower is smoother, but harder on CPU (default: 0.003)
+  -a float	app switch check delay - higher means lower check rate (default: 0.1)
+  -b float	bounce speed - higher means faster bounce-back to y limit (default: 1.0)
+  -y int	y limit - pixel count from top of screen, sets no-go zone (default: 7)
+  -p string	path to python 2.7 executable (default: /usr/local/bin/python)
   -q		quiet mode - suppress non-error messages
 
 commands:
