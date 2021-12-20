@@ -21,11 +21,8 @@ That said, it's fairly effective so I made an attempt at daemonizing it.
 
 Tested with bash 5 in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
 
-Regarding the use of Python 2.7: I couldn't get autopy.mouse to work in Python 3 on my M1 machine, YMMV.
-
 ## Installation
 ```
-pip install autopy
 mkdir -p ~/.local/share    # -p creates any dirs that aren't already there
 cd ~/.local/share
 git clone https://gitlab.com/johsoderi/avoidmenu.git
@@ -37,7 +34,7 @@ If `~/.local/bin/` is not in path, add this line to your `~/.bash_profile` or `~
 export PATH=$PATH:~/.local/bin
 ```
 ## Build avoidmenu-worker from source
-
+```
 # Do the steps described above.
 
 # Don't have rust installed? https://doc.rust-lang.org/cargo/getting-started/installation.html
@@ -65,6 +62,8 @@ cargo build --target=aarch64-apple-darwin # Intel Mac
 cargo build --target=x86_64-apple-darwin # Apple Silicon
 
 mv ./target/aarch64-apple-darwin/debug/avoidmenu-worker ../
+```
+
 ## Usage
 <img src="./screenshots/status1.png"  style="height:30%; width:30%" >
 
