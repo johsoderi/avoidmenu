@@ -54,13 +54,11 @@ cat src/key.rs | grep -v 'Insert,' > src/key.rs
 
 cd ../avoidmenu-worker
 
-# Compile avoidmenu-worker and move the compiled binary
-# Apple Silicon:
-cargo build --target=aarch64-apple-darwin
-mv ./target/aarch64-apple-darwin/debug/avoidmenu-worker ../../
-# Intel Mac:
-cargo build --target=x86_64-apple-darwin
-mv ./target/x86_64-apple-darwin/debug/avoidmenu-worker ../../
+# Compile avoidmenu-worker for both M1 and Intel, then combine the binaries into one:
+cargo build --target=aarch64-apple-darwin --release
+cargo build --target=x86_64-apple-darwin release
+lipo -create ./target/aarch64-apple-darwin/debug/avoidmenu-worker ./target/x86_64-apple-darwin/debug/avoidmenu-worker -output ../avoidmenu-worker
+
 ```
 
 ## Usage
