@@ -1,5 +1,5 @@
 cursor_check_delay="3"
-app_switch_check_delay="0.1"
+app_switch_check_delay="1000"
 bounce_speed="1.0"
 limit_y="6"
 python_path="/usr/local/bin/python"
