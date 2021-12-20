@@ -6,10 +6,11 @@ bounce_speed=$3
 app_switch_check_delay=$4
 dirpath=$(echo -n "$5" | base64 -d)
 python_path=$(echo -n "$6" | base64 -d)
+trigger_path=""$dirpath"/tmp/triggered"
 current_app=
 
 mkdir -p "$dirpath"/tmp
-"$python_path" "$dirpath"/avoidmenu-worker "$cursor_check_delay" "$limit_y" "$bounce_speed" &>/dev/null &
+"$dirpath"/avoidmenu-worker "$trigger_path" "$cursor_check_delay" "$limit_y" "$bounce_speed" & #&>/dev/null &
 echo -n $! >"$dirpath"/tmp/avoidmenu-worker-pid
 touch "$dirpath"/tmp/current_app
 

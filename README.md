@@ -36,6 +36,35 @@ If `~/.local/bin/` is not in path, add this line to your `~/.bash_profile` or `~
 ```
 export PATH=$PATH:~/.local/bin
 ```
+## Build avoidmenu-worker from source
+
+# Do the steps described above.
+
+# Don't have rust installed? https://doc.rust-lang.org/cargo/getting-started/installation.html
+# tl;dr, run this:
+curl https://sh.rustup.rs -sSf | sh
+
+# Build for Intel or M1?
+rustup target add x86_64-apple-darwin
+# and/or
+rustup target add aarch64-apple-darwin
+
+# Clone autopilot-rs
+cd ~/.local/share/avoidmenu/src
+git clone https://github.com/autopilot-rs/autopilot-rs.git
+cd autopilot-rs
+
+# In the current version of autopilot-rs (as of 2021-12-18), the absence of the Insert key on Mac keyboards hinders autopilot from compiling, but simply removing it from the list seems to do the trick:
+cat src/key.rs | grep -v 'Insert,' > src/key.rs
+
+cd ../avoidmenu-worker
+
+# Compile avoidmenu-worker for your arch:
+cargo build --target=aarch64-apple-darwin # Intel Mac
+# and/or
+cargo build --target=x86_64-apple-darwin # Apple Silicon
+
+mv ./target/aarch64-apple-darwin/debug/avoidmenu-worker ../
 ## Usage
 <img src="./screenshots/status1.png"  style="height:30%; width:30%" >
 
