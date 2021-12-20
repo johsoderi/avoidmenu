@@ -41,9 +41,7 @@ export PATH=$PATH:~/.local/bin
 # tl;dr, run this:
 curl https://sh.rustup.rs -sSf | sh
 
-# Build for Intel or M1?
-rustup target add x86_64-apple-darwin
-# and/or
+# Build for M1?
 rustup target add aarch64-apple-darwin
 
 # Clone autopilot-rs
@@ -56,12 +54,13 @@ cat src/key.rs | grep -v 'Insert,' > src/key.rs
 
 cd ../avoidmenu-worker
 
-# Compile avoidmenu-worker for your arch:
-cargo build --target=aarch64-apple-darwin # Intel Mac
-# and/or
-cargo build --target=x86_64-apple-darwin # Apple Silicon
-
-mv ./target/aarch64-apple-darwin/debug/avoidmenu-worker ../
+# Compile avoidmenu-worker and move the compiled binary
+# Apple Silicon:
+cargo build --target=aarch64-apple-darwin
+mv ./target/aarch64-apple-darwin/debug/avoidmenu-worker ../../
+# Intel Mac:
+cargo build --target=x86_64-apple-darwin
+mv ./target/x86_64-apple-darwin/debug/avoidmenu-worker ../../
 ```
 
 ## Usage
