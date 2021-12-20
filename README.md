@@ -23,25 +23,25 @@ Tested with bash 5 in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
 
 ## Installation
 ```
-mkdir -p ~/.local/share    # -p creates any dirs that aren't already there
+mkdir -p ~/.local/bin
+mkdir -p ~/.local/share
 cd ~/.local/share
 git clone https://gitlab.com/johsoderi/avoidmenu.git
-mkdir -p ~/.local/bin
 ln -s ~/.local/share/avoidmenu/avoidmenu-ctrl ~/.local/bin/avoidmenu
 ```
-If `~/.local/bin/` is not in path, add this line to your `~/.bash_profile` or `~/.zshrc` :
+If you don't have `~/.local/bin/` in your path, add the next line to your `~/.bash_profile` or `~/.zshrc` (depending on which shell you use):
 ```
 export PATH=$PATH:~/.local/bin
 ```
 ## Build avoidmenu-worker from source
 ```
-# Do the steps described above.
+# Clone the repo as described in 'Installation'.
 
-# Don't have rust installed? https://doc.rust-lang.org/cargo/getting-started/installation.html
-# tl;dr, run this:
+# Install rust: https://doc.rust-lang.org/cargo/getting-started/installation.html
+# tl;dr? Run this:
 curl https://sh.rustup.rs -sSf | sh
 
-# Build for M1?
+# Add target for M1 Macs:
 rustup target add aarch64-apple-darwin
 
 # Clone autopilot-rs
@@ -54,9 +54,12 @@ cat src/key.rs | grep -v 'Insert,' > src/key.rs
 
 cd ../avoidmenu-worker
 
-# Compile avoidmenu-worker for both M1 and Intel, then combine the binaries into one:
+# Compile avoidmenu-worker for both M1 and Intel:
 cargo build --target=aarch64-apple-darwin --release
 cargo build --target=x86_64-apple-darwin release
+
+# Combine the two binaries into one universal binary:
+cargo install cargo-lipo
 lipo -create ./target/aarch64-apple-darwin/debug/avoidmenu-worker ./target/x86_64-apple-darwin/debug/avoidmenu-worker -output ../avoidmenu-worker
 
 ```
@@ -70,12 +73,12 @@ usage: avoidmenu [OPTIONS] start|restart [APPNAME]
   or   avoidmenu status|stop
 
 options:
-  -c float	cursor check delay - lower is smoother, but harder on CPU (default: 0.003)
-  -a float	app switch check delay - higher means lower check rate (default: 0.1)
+  -c int  	cursor check delay in ms - lower is smoother, but harder on CPU (default: 3)
+  -a int  	app switch check delay in ms - higher means lower check rate (default: 1000)
   -b float	bounce speed - higher means faster bounce-back to y limit (default: 1.0)
-  -y int	y limit - pixel count from top of screen, sets no-go zone (default: 7)
-  -p string	path to python 2.7 executable (default: /usr/local/bin/python)
+  -y int	y limit - pixel count from top of screen, sets no-go zone (default: 6)
   -q		quiet mode - suppress non-error messages
+  -s		save current settings to ~/.config/avoidmenu.conf
 
 commands:
   start			start the daemon, optionally add an app to trigger app list
@@ -86,7 +89,7 @@ commands:
   remove APPNAME|all	remove an app from trigger app list, or empty list with 'all'
 
 examples:
-  avoidmenu -c 0.001 -b 0.1 -a 0.2 -y 30 -p '/path/to/python' start 'Google Chrome.app'
+  avoidmenu -c 1 -b 0.1 -a 200 -y 30 start 'Google Chrome.app'
   avoidmenu start
   avoidmenu stop
   avoidmenu restart
@@ -96,4 +99,4 @@ examples:
 ```
 
 ## Authors and acknowledgments
-By johsoderi, dec 2021. Based on Jarda Dvořák's answer to [this apple.stackexchange question.](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
+By johsoderi, dec 2021. Inspired by [Jarda Dvořák's answer](https://apple.stackexchange.com/a/394646/442504) to the apple.stackexchange.com question [Make the Menu Bar never show while in Full Screen](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
