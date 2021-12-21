@@ -82,8 +82,9 @@ cd ~/.local/share/avoidmenu/src
 git clone https://github.com/autopilot-rs/autopilot-rs.git
 cd autopilot-rs
 
-# In the current version of autopilot-rs (as of 2021-12-18), the absence of the Insert key on Mac keyboards hinders autopilot from compiling,
-# but simply removing it from the list seems to do the trick:
+# In the current version of autopilot-rs (as of 2021-12-18),
+# the absence of the Insert key on Mac keyboards hinders autopilot from compiling,
+# though simply removing it from the list seems to do the trick:
 cat src/key.rs | grep -v 'Insert,' > src/key.rs
 
 # Compile avoidmenu-worker for both M1 and Intel:
