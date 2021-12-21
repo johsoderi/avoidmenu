@@ -12,19 +12,17 @@ Avoid accidentally unhiding the macOS menu bar when using an app in fullscreen
 </details>
 
 The auto-hiding menu bar in macOS fullscreen mode can be a pain in the rear end when you're using an app with its own menues/tabs/anything at the top of the screen.
-Searching for a solution to this problem, the only one I found that did anything for me was to use the Python module `autopy`, specifically the `autopy.mouse` part.
+Searching for a solution to this problem, the only one I found that did anything for me was to use the Python module `autopy`, specifically the `autopy.mouse` part. The way it can prevent the menu bar from unhiding is to literally move the cursor back down whenever it comes close to the trigger area.
 
-The way it prevents the menu bar from unhiding is to literally move the cursor back down whenever it comes close to the trigger area.
-This method is of course janky af, and not an ideal solution in any shape or form.
+This method is of course janky af, and not an ideal solution in any shape or form. That said, it does the job so I'm making an attempt at daemonizing it.
 
-That said, it's fairly effective so I made an attempt at daemonizing it.
+A problem I had with autopy was that I couldn't get it to run in python3 on my M1 Mac. While the python2.7 module worked fine I didn't like to depend on it, but I soon noticed that the python module was based on the excellent rust extension `autopilot-rs` by the same author, so I rewrote 'avoidmenu-worker.py' in rust which removed any external dependencies.
 
 Tested with bash 5 in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
 
 ## Installation
 ```
-mkdir -p ~/.local/bin
-mkdir -p ~/.local/share
+mkdir -p ~/.local/bin ~/.local/share
 cd ~/.local/share
 git clone https://gitlab.com/johsoderi/avoidmenu.git
 ln -s ~/.local/share/avoidmenu/avoidmenu-ctrl ~/.local/bin/avoidmenu
@@ -33,36 +31,7 @@ If you don't have `~/.local/bin/` in your path, add the next line to your `~/.ba
 ```
 export PATH=$PATH:~/.local/bin
 ```
-## Build avoidmenu-worker from source
-```
-# Clone the repo as described in 'Installation'.
 
-# Install rust: https://doc.rust-lang.org/cargo/getting-started/installation.html
-# tl;dr? Run this:
-curl https://sh.rustup.rs -sSf | sh
-
-# Add target for M1 Macs:
-rustup target add aarch64-apple-darwin
-
-# Clone autopilot-rs
-cd ~/.local/share/avoidmenu/src
-git clone https://github.com/autopilot-rs/autopilot-rs.git
-cd autopilot-rs
-
-# In the current version of autopilot-rs (as of 2021-12-18), the absence of the Insert key on Mac keyboards hinders autopilot from compiling, but simply removing it from the list seems to do the trick:
-cat src/key.rs | grep -v 'Insert,' > src/key.rs
-
-cd ../avoidmenu-worker
-
-# Compile avoidmenu-worker for both M1 and Intel:
-cargo build --target=aarch64-apple-darwin --release
-cargo build --target=x86_64-apple-darwin release
-
-# Combine the two binaries into one universal binary:
-cargo install cargo-lipo
-lipo -create ./target/aarch64-apple-darwin/debug/avoidmenu-worker ./target/x86_64-apple-darwin/debug/avoidmenu-worker -output ../avoidmenu-worker
-
-```
 
 ## Usage
 <img src="./screenshots/status1.png"  style="height:30%; width:30%" >
@@ -97,6 +66,35 @@ examples:
   avoidmenu add iTerm.app
   avoidmenu remove 'Finder.app'
 ```
+## Build avoidmenu-worker from source
+```
+# Clone the repo as described in 'Installation'.
 
+# Install rust: https://doc.rust-lang.org/cargo/getting-started/installation.html
+# tl;dr:
+curl https://sh.rustup.rs -sSf | sh
+
+# Add target for M1 Macs:
+rustup target add aarch64-apple-darwin
+
+# Clone autopilot-rs
+cd ~/.local/share/avoidmenu/src
+git clone https://github.com/autopilot-rs/autopilot-rs.git
+cd autopilot-rs
+
+# In the current version of autopilot-rs (as of 2021-12-18), the absence of the Insert key on Mac keyboards hinders autopilot from compiling,
+# but simply removing it from the list seems to do the trick:
+cat src/key.rs | grep -v 'Insert,' > src/key.rs
+
+# Compile avoidmenu-worker for both M1 and Intel:
+cd ../avoidmenu-worker
+cargo build --target=aarch64-apple-darwin --release
+cargo build --target=x86_64-apple-darwin --release
+
+# Combine the two binaries into one universal binary:
+cargo install cargo-lipo
+lipo -create ./target/aarch64-apple-darwin/debug/avoidmenu-worker ./target/x86_64-apple-darwin/debug/avoidmenu-worker -output ../avoidmenu-worker
+
+```
 ## Authors and acknowledgments
 By johsoderi, dec 2021. Inspired by [Jarda Dvořák's answer](https://apple.stackexchange.com/a/394646/442504) to the apple.stackexchange.com question [Make the Menu Bar never show while in Full Screen](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
