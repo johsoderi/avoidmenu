@@ -2,8 +2,9 @@
 
 dirpath="$(dirname "$(readlink "$0")")"
 
-source "$dirpath"/defaults  # maybe check ~/.config/? but can i keep "default: x" in usage?
+source "$dirpath"/defaults.conf
 quiet=0
+save_conf=0
 
 show_help () {
 echo "avoidmenu by johsoderi - v1.0 december 2021
@@ -13,12 +14,12 @@ usage: $(basename "$0") [OPTIONS] start|restart [APPNAME]
   or   $(basename "$0") status|stop
 
 options:
-  -c float	cursor check delay - lower is smoother, but harder on CPU (default: $cursor_check_delay)
-  -a float	app switch check delay - higher means lower check rate (default: $app_switch_check_delay)
+  -c float	cursor check delay in ms - lower is smoother, but harder on CPU (default: $cursor_check_delay)
+  -a float	app switch check delay in ms - higher means lower check rate (default: $app_switch_check_delay)
   -b float	bounce speed - higher means faster bounce-back to y limit (default: $bounce_speed)
   -y int	y limit - pixel count from top of screen, sets no-go zone (default: $limit_y)
-  -p string	path to python 2.7 executable (default: $python_path)
   -q		quiet mode - suppress non-error messages
+  -s		save current settings to ~/.config/avoidmenu.conf
 
 commands:
   start			start the daemon, optionally add an app to trigger app list
@@ -39,8 +40,12 @@ examples:
 "
 }
 
+if [ -f ~/.config/avoidmenu.conf ] ; then
+	source ~/.config/avoidmenu.conf
+fi
+
 OPTIND=1
-while getopts "hc:b:a:y:p:q" opt; do
+while getopts "hc:b:a:y:qs" opt; do
   case "$opt" in
     h)  show_help
         exit 0 ;;
@@ -48,8 +53,8 @@ while getopts "hc:b:a:y:p:q" opt; do
     a)  app_switch_check_delay=$OPTARG ;;
     b)  bounce_speed=$OPTARG ;;
     y)  limit_y=$OPTARG ;;
-    p)  python_path=$OPTARG ;;
     q)  quiet=1 ;;
+    s)  mkdir -p ~/.config; cp "$dirpath"/tmp/lastconf ~/.config/avoidmenu.conf &>/dev/null && echo "saved." || echo "nothing to save."; exit 0 ;;
   esac
 done
 
@@ -65,11 +70,13 @@ fi
 cmd="$1"
 app="$2"
 
+
+
 mkdir -p "$dirpath"/tmp
 mkdir -p "$dirpath"/trigger_apps
 
 dirpath_b64=$(echo -n "$dirpath" | base64)
-python_path_b64=$(echo -n "$python_path" | base64)
+#python_path_b64=$(echo -n "$python_path" | base64)
 
 qecho (){ if [ $quiet -eq 0 ] ; then echo $1 ; fi; }
 
@@ -107,7 +114,17 @@ print_status () {
 	if [ -z "$dn" ] && [ -z "$wr" ]
 	then skip_top=1
 	else
-		top_result="$(top -l 3 $dn $wr | grep -A2 '^PID' | tail -2)"
+		top -l 3 $dn $wr >"$dirpath"/tmp/topres &
+		top_pid=$!
+		spin='-\|/'
+		i=0
+		while kill -0 $top_pid 2>/dev/null ; do
+  			i=$(( (i+1) %4 ))
+  			printf "\rprobing pids ${spin:$i:1}"
+  			sleep .1
+		done
+		printf "\n\033[1F                \n"
+		top_result="$(cat "$dirpath"/tmp/topres | grep -A2 '^PID' | tail -2 &)"
 		wr_cpu=$(echo "$top_result" | grep "$wr_pid" | awk '{print $3}')
 		dn_cpu=$(echo "$top_result" | grep -v "$wr_pid" | awk '{print $3}')
 	fi	
@@ -123,10 +140,9 @@ print_status () {
 	then health="not well" && HCLR="$RED1"
 	else health="dead" && HCLR="$RED1" ; fi
 	
-
 	echo -e "$GRN4"
 	echo -e "   ╭─────────────────────────────────────────╮"
-	echo -e "   │ "$GRN3"v1.0"$GRN4"                                    ╰──────╮"
+	echo -e "   │ "$GRN3"v1.0.2"$GRN4"                                  ╰──────╮"
 	echo -e "   │              "$GRN7"avoidmenu is "$HCLR"$(printf '%-19s ' "$health") "$GRN4"│"
 	echo -e "   ├──────╮                                         │"
 	echo -e "   │ "$GRNX"pids"$GRN4" ╰─────────────────────────────────────────┤"
@@ -134,21 +150,22 @@ print_status () {
 	echo -e "   │ "$GRN6"avoidmenu-worker:"$WRC"$(printf '%*s' 29 "$worker_stat $wr_proc") "$GRN4"│"
 	echo -e "   ├─────────╮                                      │"
 	echo -e "   │ "$GRNX"options"$GRN4" ╰──────────────────────────────────────┤"
-	echo -e "   │ "$GRN6"cursor check delay:"$GRN8"$(printf '%*s' 24 $cursor_check_delay) ms"$GRN4" │"
 	echo -e "   │ "$GRN6"app switch check delay:"$GRN8"$(printf '%*s' 20 $app_switch_check_delay) ms"$GRN4" │"
-	echo -e "   │ "$GRN6"bounce speed:"$GRN8"$(printf '%*s' 29 $bounce_speed) mph"$GRN4" │"
+	echo -e "   │ "$GRN6"cursor check delay:"$GRN8"$(printf '%*s' 24 $cursor_check_delay) ms"$GRN4" │"
+	echo -e "   │ "$GRN6"bounce speed:"$GRN8"$(printf '%*s' 17 $bounce_speed) pixels per loop"$GRN4" │"
 	echo -e "   │ "$GRN6"y limit:"$GRN8"$(printf '%*s' 31 $limit_y) pixels"$GRN4" │"
-	echo -e "   ├──────────────────╮                             │"
-	echo -e "   │ "$GRNX"trigger app list"$GRN4" ╰─────────────────────────────┤"
+	echo -e "   ├──────────────╮                                 │"
+	echo -e "   │ "$GRNX"trigger apps"$GRN4" ╰─────────────────────────────────┤"
 	if [ $(ls "$dirpath"/trigger_apps | wc -l | xargs) -eq 0 ]
 	then echo -e "   │                                          empty │"
-	else for app_b64 in "$dirpath"/trigger_apps/* ; do echo -e "   │"$GRN8"$(printf '%*s' 47 "$(basename "$app_b64" | base64 -d)") "$GRN4"│"; done; fi
+	else	for app_b64 in "$dirpath"/trigger_apps/* ; do
+			echo -e "   │"$GRN8"$(printf '%*s' 47 "$(basename "$app_b64" | base64 -d)") "$GRN4"│"
+		done
+	fi
 	echo -e "   ╰────────────────────────────────────────────────╯"
 	echo -e "$NC"
 	echo ""
-
 }
-
 
 start_daemon () {
 	mkdir -p "$dirpath"/tmp
@@ -164,7 +181,7 @@ start_daemon () {
 			touch "$dirpath"/trigger_apps/"$app_b64" && qecho "$app added to app list"
 			rm "$dirpath"/tmp/current_app &>/dev/null
 		fi
-		typeset -p cursor_check_delay app_switch_check_delay bounce_speed limit_y python_path > "$dirpath"/tmp/lastconf
+		typeset -p cursor_check_delay app_switch_check_delay bounce_speed limit_y > "$dirpath"/tmp/lastconf
 	fi
 }
 
