@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-avoidmenu_version="1.0.4"
+avoidmenu_version="1.0.5"
 dirpath="$(dirname "$(readlink "$0")")"
 configpath=~/.config/avoidmenu
 source "$dirpath"/defaults.conf
@@ -96,7 +96,7 @@ print_status () {
 	GRN8="\033[38;2;115;181;004m"
 	GRN9="\033[38;2;128;201;004m"
 	GRNX="\033[38;2;163;255;025m" # brightest green
-	RED1='\033[1;33m' # yellow
+	YEL1='\033[1;33m' # yellow
 	NC='\033[0m' # reset
 
 	dn_pid="$(cat "$dirpath"/tmp/avoidmenu-daemon-pid 2>/dev/null)"
@@ -117,7 +117,7 @@ print_status () {
 	if [ -z "$dn" ] && [ -z "$wr" ]
 	then skip_top=1
 	else
-		top -l 3 $dn $wr >"$dirpath"/tmp/topres &
+		top -l 3 $dn $wr | awk 'NF=3' >"$dirpath"/tmp/topres &
 		top_pid=$!
 		spin='-\|/'
 		i=0
@@ -127,30 +127,30 @@ print_status () {
   			sleep .1
 		done
 		printf "\n\033[1F                \n"
-		top_result="$(cat "$dirpath"/tmp/topres | grep -A2 '^PID' | tail -2 &)"
+		top_result="$(cat "$dirpath"/tmp/topres | grep -A2 '^PID' | tail -2 | grep -v '^PID' &)"
+		echo $top_result
 		wr_cpu=$(echo "$top_result" | grep "$wr_pid" | awk '{print $3}')
-		dn_cpu=$(echo "$top_result" | grep -v "$wr_pid" | awk '{print $3}')
+		dn_cpu=$(echo "$top_result" | grep "$dn_pid" | awk '{print $3}')
 	fi	
 
-	[ -z "$dn_cpu" ] && dn_proc="" || dn_proc="cpu: "$dn_cpu"%"
-	[ -z "$wr_cpu" ] && wr_proc="" || wr_proc="cpu: "$wr_cpu"%"
-	[[ $daemon_check == "ok" ]] && DNC="$GRN8" || DNC="$RED1"	
-	[[ $worker_check == "ok" ]] && WRC="$GRN8" || WRC="$RED1"
+	[ -z "$dn_cpu" ] && dn_proc="" || dn_proc=" cpu: "$dn_cpu"%"
+	[ -z "$wr_cpu" ] && wr_proc="" || wr_proc=" cpu: "$wr_cpu"%"
+	[[ $daemon_check == "ok" ]] && DNC="$GRN8" || DNC="$YEL1"	
+	[[ $worker_check == "ok" ]] && WRC="$GRN8" || WRC="$YEL1"
 	
 	if [[ $daemon_check == "ok" ]] && [[ $worker_check == "ok" ]]
 	then health="alive" && HCLR="$GRNX"
 	elif [ -f "$dirpath"/tmp/avoidmenu-daemon-pid ] || [ -f "$dirpath"/tmp/avoidmenu-worker-pid ]
-	then health="not well" && HCLR="$RED1"
-	else health="dead" && HCLR="$RED1" ; fi
-	
+	then health="not well" && HCLR="$YEL1"
+	else health="dead" && HCLR="$YEL1" ; fi
 	echo -e "$GRN4"
 	echo -e "   ╭─────────────────────────────────────────╮"
 	echo -e "   │ "$GRN3"v"$avoidmenu_version""$GRN4"                                  ╰──────╮"
 	echo -e "   │              "$GRN7"avoidmenu is "$HCLR"$(printf '%-19s ' "$health") "$GRN4"│"
 	echo -e "   ├──────╮                                         │"
 	echo -e "   │ "$GRNX"pids"$GRN4" ╰─────────────────────────────────────────┤"
-	echo -e "   │ "$GRN6"avoidmenu-daemon:"$DNC"$(printf '%*s' 29 "$daemon_stat $dn_proc") "$GRN4"│"
-	echo -e "   │ "$GRN6"avoidmenu-worker:"$WRC"$(printf '%*s' 29 "$worker_stat $wr_proc") "$GRN4"│"
+	echo -e "   │ "$GRN6"avoidmenu-daemon:"$DNC"$(printf '%*s' 29 "$daemon_stat$dn_proc") "$GRN4"│"
+	echo -e "   │ "$GRN6"avoidmenu-worker:"$WRC"$(printf '%*s' 29 "$worker_stat$wr_proc") "$GRN4"│"
 	echo -e "   ├─────────╮                                      │"
 	echo -e "   │ "$GRNX"options"$GRN4" ╰──────────────────────────────────────┤"
 	echo -e "   │ "$GRN6"app switch check delay:"$GRN8"$(printf '%*s' 20 $app_switch_check_delay) ms"$GRN4" │"
