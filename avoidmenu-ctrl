@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+avoidmenu_version="1.0.4"
 dirpath="$(dirname "$(readlink "$0")")"
 configpath=~/.config/avoidmenu
 source "$dirpath"/defaults.conf
@@ -7,7 +8,7 @@ quiet=0
 save_conf=0
 
 show_help () {
-echo "avoidmenu by johsoderi - v1.0 december 2021
+echo "avoidmenu v$avoidmenu_version by johsoderi feb 2023
 
 usage: $(basename "$0") [OPTIONS] start|restart [APPNAME]
   or   $(basename "$0") add|remove APPNAME
@@ -16,7 +17,7 @@ usage: $(basename "$0") [OPTIONS] start|restart [APPNAME]
 options:
   -c float	cursor check delay in ms - lower is smoother, but harder on CPU (default: $cursor_check_delay)
   -a float	app switch check delay in ms - higher means lower check rate (default: $app_switch_check_delay)
-  -b float	bounce speed - higher means faster bounce-back to y limit (default: $bounce_speed)
+  -b float	bounce step distance in pixels - higher means faster bounce-back to y limit (default: $bounce_speed)
   -y int	y limit - pixel count from top of screen, sets no-go zone (default: $limit_y)
   -q		quiet mode - suppress non-error messages
   -s		save current settings to ~/.config/avoidmenu/avoidmenu.conf
@@ -78,7 +79,7 @@ mkdir -p "$dirpath"/tmp
 mkdir -p "$configpath"/trigger_apps
 
 dirpath_b64=$(echo -n "$dirpath" | base64)
-#python_path_b64=$(echo -n "$python_path" | base64)
+configpath_b64=$(echo -n "$configpath" | base64)
 
 qecho (){ if [ $quiet -eq 0 ] ; then echo $1 ; fi; }
 
@@ -144,7 +145,7 @@ print_status () {
 	
 	echo -e "$GRN4"
 	echo -e "   ╭─────────────────────────────────────────╮"
-	echo -e "   │ "$GRN3"v1.0.2"$GRN4"                                  ╰──────╮"
+	echo -e "   │ "$GRN3"v"$avoidmenu_version""$GRN4"                                  ╰──────╮"
 	echo -e "   │              "$GRN7"avoidmenu is "$HCLR"$(printf '%-19s ' "$health") "$GRN4"│"
 	echo -e "   ├──────╮                                         │"
 	echo -e "   │ "$GRNX"pids"$GRN4" ╰─────────────────────────────────────────┤"
@@ -175,7 +176,7 @@ start_daemon () {
 		errcho "daemon is already running" && exit 1
 	else
 		app_switch_check_delay_s=$((app_switch_check_delay / 1000))
-		"$dirpath"/avoidmenu-daemon $cursor_check_delay $limit_y $bounce_speed $app_switch_check_delay_s "$dirpath_b64" "$python_path_b64" &
+		"$dirpath"/avoidmenu-daemon $cursor_check_delay $limit_y $bounce_speed $app_switch_check_delay_s "$dirpath_b64" "$configpath_b64" &
 		echo -n $! >"$dirpath"/tmp/avoidmenu-daemon-pid
 		qecho "$1"
 		if [ ! -z "$app" ] ; then

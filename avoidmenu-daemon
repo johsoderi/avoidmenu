@@ -5,7 +5,7 @@ limit_y=$2
 bounce_speed=$3
 app_switch_check_delay=$4
 dirpath=$(echo -n "$5" | base64 -d)
-python_path=$(echo -n "$6" | base64 -d)
+configpath=$(echo -n "$6" | base64 -d)
 trigger_path=""$dirpath"/tmp/triggered"
 current_app=
 
@@ -20,7 +20,7 @@ while [ 1 ] ; do
 	if [[ "$(cat "$dirpath"/tmp/current_app 2>/dev/null)" != "$current_app" ]] ; then
 		app_in_list=0
 		echo -n "$current_app" >"$dirpath"/tmp/current_app
-		for list_app in "$dirpath"/trigger_apps/* ; do
+		for list_app in "$configpath"/trigger_apps/* ; do
 			list_app="$(basename "$list_app")"
 			if [[ "$current_app" == "$list_app" ]] ; then
 				touch "$dirpath"/tmp/triggered
