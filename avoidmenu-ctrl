@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 dirpath="$(dirname "$(readlink "$0")")"
-
+configpath=~/.config/avoidmenu
 source "$dirpath"/defaults.conf
 quiet=0
 save_conf=0
@@ -19,29 +19,31 @@ options:
   -b float	bounce speed - higher means faster bounce-back to y limit (default: $bounce_speed)
   -y int	y limit - pixel count from top of screen, sets no-go zone (default: $limit_y)
   -q		quiet mode - suppress non-error messages
-  -s		save current settings to ~/.config/avoidmenu.conf
+  -s		save current settings to ~/.config/avoidmenu/avoidmenu.conf
 
 commands:
   start			start the daemon, optionally add an app to trigger app list
   stop			stop the daemon
   restart		restart the daemon
   status		print daemon status & trigger app list
+  reset			stop daemon and reset all settings
   add APPNAME		add an app to trigger app list
   remove APPNAME|all	remove an app from trigger app list, or empty list with 'all'
 
 examples:
-  $(basename "$0") -c 0.001 -b 0.1 -a 0.2 -y 30 -p '/path/to/python' start 'Google Chrome.app'
+  $(basename "$0") -c 0.001 -b 0.1 -a 0.2 -y 30 start 'Google Chrome.app'
   $(basename "$0") start
   $(basename "$0") stop
   $(basename "$0") restart
   $(basename "$0") status
+  $(basename "$0") reset
   $(basename "$0") add iTerm.app
   $(basename "$0") remove 'Finder.app'
 "
 }
 
-if [ -f ~/.config/avoidmenu.conf ] ; then
-	source ~/.config/avoidmenu.conf
+if [ -f "$configpath"/avoidmenu.conf ] ; then
+	source "$configpath"/avoidmenu.conf
 fi
 
 OPTIND=1
@@ -54,7 +56,7 @@ while getopts "hc:b:a:y:qs" opt; do
     b)  bounce_speed=$OPTARG ;;
     y)  limit_y=$OPTARG ;;
     q)  quiet=1 ;;
-    s)  mkdir -p ~/.config; cp "$dirpath"/tmp/lastconf ~/.config/avoidmenu.conf &>/dev/null && echo "saved." || echo "nothing to save."; exit 0 ;;
+    s)  mkdir -p "$configpath"; cp "$dirpath"/tmp/lastconf "$configpath"/avoidmenu.conf &>/dev/null && echo "saved." || echo "nothing to save."; exit 0 ;;
   esac
 done
 
@@ -73,7 +75,7 @@ app="$2"
 
 
 mkdir -p "$dirpath"/tmp
-mkdir -p "$dirpath"/trigger_apps
+mkdir -p "$configpath"/trigger_apps
 
 dirpath_b64=$(echo -n "$dirpath" | base64)
 #python_path_b64=$(echo -n "$python_path" | base64)
@@ -156,9 +158,9 @@ print_status () {
 	echo -e "   │ "$GRN6"y limit:"$GRN8"$(printf '%*s' 31 $limit_y) pixels"$GRN4" │"
 	echo -e "   ├──────────────╮                                 │"
 	echo -e "   │ "$GRNX"trigger apps"$GRN4" ╰─────────────────────────────────┤"
-	if [ $(ls "$dirpath"/trigger_apps | wc -l | xargs) -eq 0 ]
+	if [ $(ls "$configpath"/trigger_apps | wc -l | xargs) -eq 0 ]
 	then echo -e "   │                                          empty │"
-	else	for app_b64 in "$dirpath"/trigger_apps/* ; do
+	else	for app_b64 in "$configpath"/trigger_apps/* ; do
 			echo -e "   │"$GRN8"$(printf '%*s' 47 "$(basename "$app_b64" | base64 -d)") "$GRN4"│"
 		done
 	fi
@@ -178,7 +180,7 @@ start_daemon () {
 		qecho "$1"
 		if [ ! -z "$app" ] ; then
 			app_b64="$(echo -n "$app" | base64)"
-			touch "$dirpath"/trigger_apps/"$app_b64" && qecho "$app added to app list"
+			echo "$app" > "$configpath"/trigger_apps/"$app_b64" && qecho "$app added to app list"
 			rm "$dirpath"/tmp/current_app &>/dev/null
 		fi
 		typeset -p cursor_check_delay app_switch_check_delay bounce_speed limit_y > "$dirpath"/tmp/lastconf
@@ -207,13 +209,13 @@ app_list () {
 		app_b64="$(echo -n "$app" | base64)"
 		case $1 in
 			add) 
-				if [ -f "$dirpath"/trigger_apps/"$app_b64" ] ; then echo "$app already in app list"
-				else touch "$dirpath"/trigger_apps/"$app_b64" && echo "$app added to app list" ; fi
+				if [ -f "$configpath"/trigger_apps/"$app_b64" ] ; then echo "$app already in app list"
+				else echo "$app" > "$configpath"/trigger_apps/"$app_b64" && echo "$app added to app list" ; fi
 				;;
 			remove)
 				case $app in
-					all) rm "$dirpath"/trigger_apps/* &>/dev/null && qecho "all apps removed from list" || errcho "error removing all apps" ;;
-					*) rm "$dirpath"/trigger_apps/"$app_b64" &>/dev/null && qecho "$app removed from list" || errcho "$app not in list" ;;
+					all) rm "$configpath"/trigger_apps/* &>/dev/null && qecho "all apps removed from list" || errcho "error removing all apps" ;;
+					*) rm "$configpath"/trigger_apps/"$app_b64" &>/dev/null && qecho "$app removed from list" || errcho "$app not in list" ;;
 				esac
 				;;
 		esac
@@ -238,6 +240,9 @@ case $cmd in
 			sleep 1
 			if [ $quiet -eq 0 ] ; then print_status ; fi
 			;;
+	  reset)	stop_daemon "killed avoidmenu daemon"
+		        rm -rf "$configpath" &>/dev/null && qecho "removed config dir ($configpath)"
+		        ;;
 	 status)	print_status
 			;;
 esac
