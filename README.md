@@ -43,9 +43,12 @@ usage: avoidmenu [OPTIONS] start|restart [APPNAME]
 
 options:
   -a int        app switch check delay in ms - higher means lower check rate (default: 1000)
-  -b int        bounce step distance in pixels - higher means faster bounce-back to y limit (default: 1)
+  -d int        bounce step distance in pixels - higher means faster bounce-back (default: 2)
   -c int        cursor check delay in ms - lower is smoother, but harder on CPU (default: 3)
-  -y int        y limit - pixel count from top of screen, sets no-go zone (default: 6)
+  -t int        top limit - pixel count from top of screen, sets no-go zone (default: 6)
+  -b int        bottom limit - pixel count from bottom of screen, sets no-go zone (default: 0)
+  -l int        left limit - pixel count from left of screen, sets no-go zone (default: 0)
+  -r int        right limit - pixel count from right of screen, sets no-go zone (default: 0)
   -q            quiet mode - suppress non-error messages
   -s            save current settings to ~/.config/avoidmenu/avoidmenu.conf
 
@@ -59,7 +62,7 @@ commands:
   remove APPNAME|all    remove an app from trigger app list, or empty list with 'all'
 
 examples:
-  avoidmenu -c 1 -b 10 -a 200 -y 30 start Google Chrome.app
+  avoidmenu -c 1 -d 10 -a 200 -t 30 start Google Chrome.app
   avoidmenu start
   avoidmenu stop
   avoidmenu restart
@@ -67,7 +70,6 @@ examples:
   avoidmenu reset
   avoidmenu add iTerm.app
   avoidmenu remove Finder.app
-
 ```
 ## Build avoidmenu-worker from source
 ```

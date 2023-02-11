@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-avoidmenu_version="1.0.7"
+avoidmenu_version="1.0.8"
 dirpath="$(dirname "$(readlink "$0")")"
 configpath=~/.config/avoidmenu
 source "$dirpath"/defaults.conf
@@ -20,9 +20,12 @@ usage: $(basename "$0") [OPTIONS] start|restart [APPNAME]
 
 options:
   -a int	app switch check delay in ms - higher means lower check rate (default: $app_switch_check_delay)
-  -b int	bounce step distance in pixels - higher means faster bounce-back to y limit (default: $bounce_distance)
+  -d int	bounce step distance in pixels - higher means faster bounce-back (default: $bounce_distance)
   -c int	cursor check delay in ms - lower is smoother, but harder on CPU (default: $cursor_check_delay)
-  -y int	y limit - pixel count from top of screen, sets no-go zone (default: $limit_y)
+  -t int	top limit - pixel count from top of screen, sets no-go zone (default: $limit_top)
+  -b int	bottom limit - pixel count from bottom of screen, sets no-go zone (default: $limit_bottom)
+  -l int	left limit - pixel count from left of screen, sets no-go zone (default: $limit_left)
+  -r int	right limit - pixel count from right of screen, sets no-go zone (default: $limit_right)
   -q		quiet mode - suppress non-error messages
   -s		save current settings to ~/.config/avoidmenu/avoidmenu.conf
 
@@ -36,7 +39,7 @@ commands:
   remove APPNAME|all	remove an app from trigger app list, or empty list with 'all'
 
 examples:
-  $(basename "$0") -c 1 -b 10 -a 200 -y 30 start Google Chrome.app
+  $(basename "$0") -c 1 -d 10 -a 200 -t 30 start Google Chrome.app
   $(basename "$0") start
   $(basename "$0") stop
   $(basename "$0") restart
@@ -55,14 +58,17 @@ fi
 is_positive_int() { [ "$1" -ge 0 ] 2>/dev/null && echo "да" || echo "нет"; }
 
 OPTIND=1
-while getopts "hc:b:a:y:qs" opt; do
+while getopts "ha:d:c:t:b:l:r:qs" opt; do
   case "$opt" in
     h)  show_help
         exit 0 ;;
     a)  [[ $(is_positive_int "$OPTARG") == "да" ]] && app_switch_check_delay=$OPTARG || show_help "invalid value for arg -a: '$OPTARG' is not a positive int!" ;;
-    b)  [[ $(is_positive_int "$OPTARG") == "да" ]] && bounce_distance=$OPTARG || show_help "invalid value for arg -b: '$OPTARG' is not a positive int!" ;;
+    d)  [[ $(is_positive_int "$OPTARG") == "да" ]] && bounce_distance=$OPTARG || show_help "invalid value for arg -d: '$OPTARG' is not a positive int!" ;;
     c)  [[ $(is_positive_int "$OPTARG") == "да" ]] && cursor_check_delay=$OPTARG || show_help "invalid value for arg -c: '$OPTARG' is not a positive int!" ;;
-    y)  [[ $(is_positive_int "$OPTARG") == "да" ]] && limit_y=$OPTARG || show_help "invalid value for arg -y: '$OPTARG' is not a positive int!" ;;
+    t)  [[ $(is_positive_int "$OPTARG") == "да" ]] && limit_top=$OPTARG || show_help "invalid value for arg -t: '$OPTARG' is not a positive int!" ;;
+    b)  [[ $(is_positive_int "$OPTARG") == "да" ]] && limit_bottom=$OPTARG || show_help "invalid value for arg -b: '$OPTARG' is not a positive int!" ;;
+    l)  [[ $(is_positive_int "$OPTARG") == "да" ]] && limit_left=$OPTARG || show_help "invalid value for arg -l: '$OPTARG' is not a positive int!" ;;
+    r)  [[ $(is_positive_int "$OPTARG") == "да" ]] && limit_right=$OPTARG || show_help "invalid value for arg -r: '$OPTARG' is not a positive int!" ;;
     q)  quiet=1 ;;
     s)  mkdir -p "$configpath"; cp "$dirpath"/tmp/lastconf "$configpath"/avoidmenu.conf &>/dev/null && echo "saved." || echo "error, not saved"; exit 0 ;;
   esac
@@ -161,7 +167,10 @@ print_status () {
 	echo -e "   │ "$GRN6"app switch check delay:"$GRN8"$(printf '%*s' 20 $app_switch_check_delay) ms"$GRN4" │"
 	echo -e "   │ "$GRN6"cursor check delay:"$GRN8"$(printf '%*s' 24 $cursor_check_delay) ms"$GRN4" │"
 	echo -e "   │ "$GRN6"bounce step distance:"$GRN8"$(printf '%*s' 6 $bounce_distance) pixel(s) per cycle"$GRN4" │"
-	echo -e "   │ "$GRN6"y limit:"$GRN8"$(printf '%*s' 31 $limit_y) pixels"$GRN4" │"
+	echo -e "   │ "$GRN6"top limit:"$GRN8"$(printf '%*s' 29 $limit_top) pixels"$GRN4" │"
+	echo -e "   │ "$GRN6"bottom limit:"$GRN8"$(printf '%*s' 26 $limit_bottom) pixels"$GRN4" │"
+	echo -e "   │ "$GRN6"left limit:"$GRN8"$(printf '%*s' 28 $limit_left) pixels"$GRN4" │"
+	echo -e "   │ "$GRN6"right limit:"$GRN8"$(printf '%*s' 27 $limit_right) pixels"$GRN4" │"
 	echo -e "   ├──────────────╮                                 │"
 	echo -e "   │ "$GRNX"trigger apps"$GRN4" ╰─────────────────────────────────┤"
 	if [ $(ls "$configpath"/trigger_apps 2>/dev/null | wc -l | xargs) -eq 0 ]
@@ -180,7 +189,7 @@ start_daemon () {
 		errcho "daemon is already running" && exit 1
 	else
 		app_switch_check_delay_s=$((app_switch_check_delay / 1000))
-		"$dirpath"/avoidmenu-daemon $cursor_check_delay $limit_y $bounce_distance $app_switch_check_delay_s "$dirpath_b64" "$configpath_b64" &
+		"$dirpath"/avoidmenu-daemon $cursor_check_delay $limit_top $limit_bottom $limit_left $limit_right $bounce_distance $app_switch_check_delay_s "$dirpath_b64" "$configpath_b64" &
 		echo -n $! >"$dirpath"/tmp/avoidmenu-daemon-pid
 		qecho "$1"
 		if [ ! -z "$app" ] ; then
@@ -188,7 +197,7 @@ start_daemon () {
 			echo "$app" > "$configpath"/trigger_apps/"$app_b64" && qecho "$app added to app list"
 			rm "$dirpath"/tmp/current_app &>/dev/null
 		fi
-		typeset -p cursor_check_delay app_switch_check_delay bounce_distance limit_y > "$dirpath"/tmp/lastconf
+		typeset -p cursor_check_delay app_switch_check_delay bounce_distance limit_top limit_bottom limit_left limit_right > "$dirpath"/tmp/lastconf
 	fi
 }
 

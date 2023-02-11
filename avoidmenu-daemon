@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 
 cursor_check_delay=$1
-limit_y=$2
-bounce_speed=$3
-app_switch_check_delay=$4
-dirpath=$(echo -n "$5" | base64 -d)
-configpath=$(echo -n "$6" | base64 -d)
+limit_top=$2
+limit_bottom=$3
+limit_left=$4
+limit_right=$5
+bounce_speed=$6
+app_switch_check_delay=$7
+dirpath=$(echo -n "$8" | base64 -d)
+configpath=$(echo -n "$9" | base64 -d)
 trigger_path=""$dirpath"/tmp/triggered"
 current_app=
 
 mkdir -p "$dirpath"/tmp
-"$dirpath"/avoidmenu-worker "$trigger_path" "$cursor_check_delay" "$limit_y" "$bounce_speed" & #&>/dev/null &
+"$dirpath"/avoidmenu-worker "$trigger_path" "$cursor_check_delay" "$limit_top" "$limit_bottom" "$limit_left" "$limit_right" "$bounce_speed" & #&>/dev/null &
 echo -n $! >"$dirpath"/tmp/avoidmenu-worker-pid
 touch "$dirpath"/tmp/current_app
 
