@@ -34,37 +34,40 @@ export PATH=$PATH:~/.local/bin
 
 
 ## Usage
-<img src="./screenshots/status1.png"  style="height:30%; width:30%" >
+<img src="./screenshots/status2.png"  style="height:30%; width:30%" >
 
 ```
 usage: avoidmenu [OPTIONS] start|restart [APPNAME]
   or   avoidmenu add|remove APPNAME
-  or   avoidmenu status|stop
+  or   avoidmenu status|stop|reset
 
 options:
-  -c int  	cursor check delay in ms - lower is smoother, but harder on CPU (default: 3)
-  -a int  	app switch check delay in ms - higher means lower check rate (default: 1000)
-  -b float	bounce speed - higher means faster bounce-back to y limit (default: 1.0)
-  -y int	y limit - pixel count from top of screen, sets no-go zone (default: 6)
-  -q		quiet mode - suppress non-error messages
-  -s		save current settings to ~/.config/avoidmenu.conf
+  -a int        app switch check delay in ms - higher means lower check rate (default: 1000)
+  -b int        bounce step distance in pixels - higher means faster bounce-back to y limit (default: 1)
+  -c int        cursor check delay in ms - lower is smoother, but harder on CPU (default: 3)
+  -y int        y limit - pixel count from top of screen, sets no-go zone (default: 6)
+  -q            quiet mode - suppress non-error messages
+  -s            save current settings to ~/.config/avoidmenu/avoidmenu.conf
 
 commands:
-  start			start the daemon, optionally add an app to trigger app list
-  stop			stop the daemon
-  restart		restart the daemon
-  status		print daemon status & trigger app list
-  add APPNAME		add an app to trigger app list
-  remove APPNAME|all	remove an app from trigger app list, or empty list with 'all'
+  start                 start the daemon, optionally add an app to trigger app list
+  stop                  stop the daemon
+  restart               restart the daemon
+  status                print daemon status, settings, and the trigger app list
+  reset                 stop the daemon & reset all settings, then start it again
+  add APPNAME           add an app to trigger app list
+  remove APPNAME|all    remove an app from trigger app list, or empty list with 'all'
 
 examples:
-  avoidmenu -c 1 -b 0.1 -a 200 -y 30 start 'Google Chrome.app'
+  avoidmenu -c 1 -b 10 -a 200 -y 30 start Google Chrome.app
   avoidmenu start
   avoidmenu stop
   avoidmenu restart
   avoidmenu status
+  avoidmenu reset
   avoidmenu add iTerm.app
-  avoidmenu remove 'Finder.app'
+  avoidmenu remove Finder.app
+
 ```
 ## Build avoidmenu-worker from source
 ```
