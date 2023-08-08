@@ -26,7 +26,7 @@ options:
   -l int	left limit - pixel count from left of screen, sets no-go zone (default: $limit_left)
   -r int	right limit - pixel count from right of screen, sets no-go zone (default: $limit_right)
   -q		quiet mode - suppress non-error messages
-  -z		no-swag ascii mode for boring people
+  -z		no-swag ascii mode for boring people and dumb terminals
   -s		save current settings to ~/.config/avoidmenu/avoidmenu.conf
 
 commands:

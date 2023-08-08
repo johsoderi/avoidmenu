@@ -47,9 +47,10 @@ options:
   -c int        cursor check delay in ms - lower is smoother, but harder on CPU (default: 3)
   -t int        top limit - pixel count from top of screen, sets no-go zone (default: 6)
   -b int        bottom limit - pixel count from bottom of screen, sets no-go zone (default: 0)
-  -l int        left limit - pixel count from left of screen, sets no-go zone (default: 0)
+  -l int        left limit - pixel count from left of screen, sets no-go zone (default: 2)
   -r int        right limit - pixel count from right of screen, sets no-go zone (default: 0)
   -q            quiet mode - suppress non-error messages
+  -z            no-swag ascii mode for boring people and dumb terminals
   -s            save current settings to ~/.config/avoidmenu/avoidmenu.conf
 
 commands:
