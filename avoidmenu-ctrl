@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 
-avoidmenu_version="1.0.8"
+avoidmenu_version="1.0.9"
 dirpath="$(dirname "$(readlink "$0")")"
 configpath=~/.config/avoidmenu
 source "$dirpath"/defaults.conf
 quiet=0
 save_conf=0
-
 qecho () { if [ $quiet -eq 0 ] ; then echo $1 ; fi; }
 errcho() { printf "%s\n" "$*" >&2; }
 
@@ -27,6 +26,7 @@ options:
   -l int	left limit - pixel count from left of screen, sets no-go zone (default: $limit_left)
   -r int	right limit - pixel count from right of screen, sets no-go zone (default: $limit_right)
   -q		quiet mode - suppress non-error messages
+  -z		no-swag ascii mode for boring people
   -s		save current settings to ~/.config/avoidmenu/avoidmenu.conf
 
 commands:
@@ -58,7 +58,7 @@ fi
 is_positive_int() { [ "$1" -ge 0 ] 2>/dev/null && echo "да" || echo "нет"; }
 
 OPTIND=1
-while getopts "ha:d:c:t:b:l:r:qs" opt; do
+while getopts "ha:d:c:t:b:l:r:qzs" opt; do
   case "$opt" in
     h)  show_help
         exit 0 ;;
@@ -70,6 +70,7 @@ while getopts "ha:d:c:t:b:l:r:qs" opt; do
     l)  [[ $(is_positive_int "$OPTARG") == "да" ]] && limit_left=$OPTARG || show_help "invalid value for arg -l: '$OPTARG' is not a positive int!" ;;
     r)  [[ $(is_positive_int "$OPTARG") == "да" ]] && limit_right=$OPTARG || show_help "invalid value for arg -r: '$OPTARG' is not a positive int!" ;;
     q)  quiet=1 ;;
+    z)  no_swag=1 ;;
     s)  mkdir -p "$configpath"; cp "$dirpath"/tmp/lastconf "$configpath"/avoidmenu.conf &>/dev/null && echo "saved." || echo "error, not saved"; exit 0 ;;
   esac
 done
@@ -153,34 +154,58 @@ print_status () {
 	then health="alive" && HCLR="$GRNX"
 	elif [ -f "$dirpath"/tmp/avoidmenu-daemon-pid ] || [ -f "$dirpath"/tmp/avoidmenu-worker-pid ]
 	then health="not well" && HCLR="$YEL1"
-	else health="dead" && HCLR="$YEL1" ; fi
-
-	echo -e "   "$GRN4"╭─────────────────────────────────────────╮ ╒═"$GRNX"✗"$GRN4"═╕"
-	echo -e "   │ "$GRN3"v"$avoidmenu_version""$GRN4"                                  │ └───┘"
-	echo -e "   │              "$GRN7"avoidmenu is "$HCLR"$(printf '%-12s ' "$health") "$GRN4"╰──────╮"
-	echo -e "   ├──────╮                                         │"
-	echo -e "   │ "$GRNX"pids"$GRN4" ╰─────────────────────────────────────────┤"
-	echo -e "   │ "$GRN6"avoidmenu-daemon:"$DNC"$(printf '%*s' 29 "$daemon_stat$dn_proc") "$GRN4"│"
-	echo -e "   │ "$GRN6"avoidmenu-worker:"$WRC"$(printf '%*s' 29 "$worker_stat$wr_proc") "$GRN4"│"
-	echo -e "   ├─────────╮                                      │"
-	echo -e "   │ "$GRNX"options"$GRN4" ╰──────────────────────────────────────┤"
-	echo -e "   │ "$GRN6"app switch check delay:"$GRN8"$(printf '%*s' 20 $app_switch_check_delay) ms"$GRN4" │"
-	echo -e "   │ "$GRN6"cursor check delay:"$GRN8"$(printf '%*s' 24 $cursor_check_delay) ms"$GRN4" │"
-	echo -e "   │ "$GRN6"bounce step distance:"$GRN8"$(printf '%*s' 6 $bounce_distance) pixel(s) per cycle"$GRN4" │"
-	echo -e "   │ "$GRN6"top limit:"$GRN8"$(printf '%*s' 29 $limit_top) pixels"$GRN4" │"
-	echo -e "   │ "$GRN6"bottom limit:"$GRN8"$(printf '%*s' 26 $limit_bottom) pixels"$GRN4" │"
-	echo -e "   │ "$GRN6"left limit:"$GRN8"$(printf '%*s' 28 $limit_left) pixels"$GRN4" │"
-	echo -e "   │ "$GRN6"right limit:"$GRN8"$(printf '%*s' 27 $limit_right) pixels"$GRN4" │"
-	echo -e "   ├──────────────╮                                 │"
-	echo -e "   │ "$GRNX"trigger apps"$GRN4" ╰─────────────────────────────────┤"
-	if [ $(ls "$configpath"/trigger_apps 2>/dev/null | wc -l | xargs) -eq 0 ]
-	then echo -e "   │                menu is not avoided in any app  │"
-	else	for app_b64 in "$configpath"/trigger_apps/* ; do
-			echo -e "   │"$GRN8"$(printf '%*s' 47 "$(basename "$app_b64" | base64 -d)") "$GRN4"│"
-		done
+	else health="dead" && HCLR="$YEL1"; fi
+	if [[ $no_swag == "1" ]]; then
+		echo -e "   +------------------------------------------------+"
+		echo -e "   | v"$avoidmenu_version" avoidmenu is $(printf '%-25s ' "$health") |"
+		echo -e "   +--------------------- pids ---------------------+"
+		echo -e "   | avoidmenu-daemon:$(printf '%*s' 29 "$daemon_stat$dn_proc") |"
+		echo -e "   | avoidmenu-worker:$(printf '%*s' 29 "$worker_stat$wr_proc") |"
+		echo -e "   +------------------- settings -------------------+"
+		echo -e "   | app switch check delay:$(printf '%*s' 20 $app_switch_check_delay) ms |"
+		echo -e "   | cursor check delay:$(printf '%*s' 24 $cursor_check_delay) ms |"
+		echo -e "   | bounce step distance:$(printf '%*s' 6 $bounce_distance) pixel(s) per cycle |"
+		echo -e "   | top limit:$(printf '%*s' 27 $limit_top) pixel(s) |"
+		echo -e "   | bottom limit:$(printf '%*s' 24 $limit_bottom) pixel(s) |"
+		echo -e "   | left limit:$(printf '%*s' 26 $limit_left) pixel(s) |"
+		echo -e "   | right limit:$(printf '%*s' 25 $limit_right) pixel(s) |"
+		echo -e "   +----------------- trigger apps -----------------+"
+		if [ $(ls "$configpath"/trigger_apps 2>/dev/null | wc -l | xargs) -eq 0 ]
+		then echo -e "   |                menu is not avoided in any app  |"
+		else	for app_b64 in "$configpath"/trigger_apps/* ; do
+				echo -e "   |$(printf '%*s' 47 "$(basename "$app_b64" | base64 -d)") |"
+			done
+		fi
+		echo -e "   +------------------------------------------------+"
+		echo ""
+	else
+		echo -e "   "$GRN4"╭─────────────────────────────────────────╮ ╒═"$GRNX"✗"$GRN4"═╕"
+		echo -e "   │ "$GRN3"v"$avoidmenu_version""$GRN4"                                  │ └───┘"
+		echo -e "   │              "$GRN7"𐌀𐌞𐤈𐌆𐌃𐌑𐌄𐌍𐡈 is "$HCLR"$(printf '%-12s ' "$health") "$GRN4"╰──────╮"
+		echo -e "   ├──────╮                                         │"
+		echo -e "   │ "$GRNX"pids"$GRN4" ╰─────────────────────────────────────────┤"
+		echo -e "   │ "$GRN6"avoidmenu-daemon:"$DNC"$(printf '%*s' 29 "$daemon_stat$dn_proc") "$GRN4"│"
+		echo -e "   │ "$GRN6"avoidmenu-worker:"$WRC"$(printf '%*s' 29 "$worker_stat$wr_proc") "$GRN4"│"
+		echo -e "   ├─────────╮                                      │"
+		echo -e "   │ "$GRNX"options"$GRN4" ╰──────────────────────────────────────┤"
+		echo -e "   │ "$GRN6"app switch check delay:"$GRN8"$(printf '%*s' 20 $app_switch_check_delay) ms"$GRN4" │"
+		echo -e "   │ "$GRN6"cursor check delay:"$GRN8"$(printf '%*s' 24 $cursor_check_delay) ms"$GRN4" │"
+		echo -e "   │ "$GRN6"bounce step distance:"$GRN8"$(printf '%*s' 6 $bounce_distance) pixel(s) per cycle"$GRN4" │"
+		echo -e "   │ "$GRN6"top limit:"$GRN8"$(printf '%*s' 27 $limit_top) pixel(s)"$GRN4" │"
+		echo -e "   │ "$GRN6"bottom limit:"$GRN8"$(printf '%*s' 24 $limit_bottom) pixel(s)"$GRN4" │"
+		echo -e "   │ "$GRN6"left limit:"$GRN8"$(printf '%*s' 26 $limit_left) pixel(s)"$GRN4" │"
+		echo -e "   │ "$GRN6"right limit:"$GRN8"$(printf '%*s' 25 $limit_right) pixel(s)"$GRN4" │"
+		echo -e "   ├──────────────╮                                 │"
+		echo -e "   │ "$GRNX"trigger apps"$GRN4" ╰─────────────────────────────────┤"
+		if [ $(ls "$configpath"/trigger_apps 2>/dev/null | wc -l | xargs) -eq 0 ]
+		then echo -e "   │                menu is not avoided in any app  │"
+		else	for app_b64 in "$configpath"/trigger_apps/* ; do
+				echo -e "   │"$GRN8"$(printf '%*s' 47 "$(basename "$app_b64" | base64 -d)") "$GRN4"│"
+			done
+		fi
+		echo -e "   ╰────────────────────────────────────────────────╯"$NC""
+		echo ""
 	fi
-	echo -e "   ╰────────────────────────────────────────────────╯"$NC""
-	echo ""
 }
 
 start_daemon () {

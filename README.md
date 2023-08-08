@@ -18,7 +18,7 @@ This method is of course janky af, and not an ideal solution in any shape or for
 
 A problem I had with autopy was that I couldn't get it to run in python3 on my M1 Mac. While the python2.7 module worked fine I didn't like to depend on it, but I soon noticed that the python module was based on the excellent rust extension `autopilot-rs` by the same author, so I rewrote 'avoidmenu-worker.py' in rust which removed any external dependencies.
 
-Tested with bash 5 in Monterey on M1 Max MBP and Big Sur on Intel i7 MBP.
+Tested with bash 5 in MacOS 13.5 Ventura on M1 Max MBP.
 
 ## Installation
 ```
@@ -34,7 +34,7 @@ export PATH=$PATH:~/.local/bin
 
 
 ## Usage
-<img src="./screenshots/status2.png"  style="height:30%; width:30%" >
+<img src="./screenshots/status3.png"  style="height:30%; width:30%" >
 
 ```
 usage: avoidmenu [OPTIONS] start|restart [APPNAME]
