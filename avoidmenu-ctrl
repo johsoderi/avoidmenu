@@ -11,7 +11,8 @@ errcho() { printf "%s\n" "$*" >&2; }
 
 show_help () {
 if [ $# -eq 1 ]; then echo -e "\033[1;33m"; errcho "error: $1"; echo -e "\033[0m"; fi
-echo "avoidmenu v$avoidmenu_version by johsoderi feb 2023
+echo "
+avoidmenu v$avoidmenu_version by johsoderi feb 2023
 
 usage: $(basename "$0") [OPTIONS] start|restart [APPNAME]
   or   $(basename "$0") add|remove APPNAME
@@ -285,5 +286,8 @@ case $cmd in
 			[[ $quiet -eq 0 ]] && print_status
 		        ;;
 	 status)	print_status
+			;;
+	      *)	errcho "$cmd: No such command."
+		        show_help
 			;;
 esac
