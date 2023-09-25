@@ -32,4 +32,3 @@ src/autopilot-rs
 src/avoidmenu-worker.lipo
 src/avoidmenu-worker/target/
 notes.txt
-build.sh

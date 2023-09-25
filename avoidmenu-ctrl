@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-avoidmenu_version="1.0.9"
+avoidmenu_version="1.1.0"
 dirpath="$(dirname "$(readlink "$0")")"
 configpath=~/.config/avoidmenu
 source "$dirpath"/defaults.conf
@@ -12,7 +12,7 @@ errcho() { printf "%s\n" "$*" >&2; }
 show_help () {
 if [ $# -eq 1 ]; then echo -e "\033[1;33m"; errcho "error: $1"; echo -e "\033[0m"; fi
 echo "
-avoidmenu v$avoidmenu_version by johsoderi feb 2023
+avoidmenu v$avoidmenu_version ©johsoderi 2023
 
 usage: $(basename "$0") [OPTIONS] start|restart [APPNAME]
   or   $(basename "$0") add|remove APPNAME
@@ -163,13 +163,13 @@ print_status () {
 		echo -e "   | avoidmenu-daemon:$(printf '%*s' 29 "$daemon_stat$dn_proc") |"
 		echo -e "   | avoidmenu-worker:$(printf '%*s' 29 "$worker_stat$wr_proc") |"
 		echo -e "   +------------------- settings -------------------+"
-		echo -e "   | app switch check delay:$(printf '%*s' 20 $app_switch_check_delay) ms |"
-		echo -e "   | cursor check delay:$(printf '%*s' 24 $cursor_check_delay) ms |"
-		echo -e "   | bounce step distance:$(printf '%*s' 6 $bounce_distance) pixel(s) per cycle |"
-		echo -e "   | top limit:$(printf '%*s' 27 $limit_top) pixel(s) |"
-		echo -e "   | bottom limit:$(printf '%*s' 24 $limit_bottom) pixel(s) |"
-		echo -e "   | left limit:$(printf '%*s' 26 $limit_left) pixel(s) |"
-		echo -e "   | right limit:$(printf '%*s' 25 $limit_right) pixel(s) |"
+		echo -e "   | -a app switch check delay:$(printf '%*s' 17 $app_switch_check_delay) ms |"
+		echo -e "   | -c cursor check delay:$(printf '%*s' 21 $cursor_check_delay) ms |"
+		echo -e "   | -d bounce step distance:$(printf '%*s' 3 $bounce_distance) pixel(s) per cycle |"
+		echo -e "   | -t top limit:$(printf '%*s' 24 $limit_top) pixel(s) |"
+		echo -e "   | -b bottom limit:$(printf '%*s' 21 $limit_bottom) pixel(s) |"
+		echo -e "   | -l left limit:$(printf '%*s' 23 $limit_left) pixel(s) |"
+		echo -e "   | -r right limit:$(printf '%*s' 22 $limit_right) pixel(s) |"
 		echo -e "   +----------------- trigger apps -----------------+"
 		if [ $(ls "$configpath"/trigger_apps 2>/dev/null | wc -l | xargs) -eq 0 ]
 		then echo -e "   |                menu is not avoided in any app  |"
@@ -189,13 +189,13 @@ print_status () {
 		echo -e "   │ "$GRN6"avoidmenu-worker:"$WRC"$(printf '%*s' 29 "$worker_stat$wr_proc") "$GRN4"│"
 		echo -e "   ├─────────╮                                      │"
 		echo -e "   │ "$GRNX"options"$GRN4" ╰──────────────────────────────────────┤"
-		echo -e "   │ "$GRN6"app switch check delay:"$GRN8"$(printf '%*s' 20 $app_switch_check_delay) ms"$GRN4" │"
-		echo -e "   │ "$GRN6"cursor check delay:"$GRN8"$(printf '%*s' 24 $cursor_check_delay) ms"$GRN4" │"
-		echo -e "   │ "$GRN6"bounce step distance:"$GRN8"$(printf '%*s' 6 $bounce_distance) pixel(s) per cycle"$GRN4" │"
-		echo -e "   │ "$GRN6"top limit:"$GRN8"$(printf '%*s' 27 $limit_top) pixel(s)"$GRN4" │"
-		echo -e "   │ "$GRN6"bottom limit:"$GRN8"$(printf '%*s' 24 $limit_bottom) pixel(s)"$GRN4" │"
-		echo -e "   │ "$GRN6"left limit:"$GRN8"$(printf '%*s' 26 $limit_left) pixel(s)"$GRN4" │"
-		echo -e "   │ "$GRN6"right limit:"$GRN8"$(printf '%*s' 25 $limit_right) pixel(s)"$GRN4" │"
+		echo -e "   │ "$GRNX"-a "$GRN6"app switch check delay:"$GRN8"$(printf '%*s' 17 $app_switch_check_delay) ms"$GRN4" │"
+		echo -e "   │ "$GRNX"-c "$GRN6"cursor check delay:"$GRN8"$(printf '%*s' 21 $cursor_check_delay) ms"$GRN4" │"
+		echo -e "   │ "$GRNX"-d "$GRN6"bounce step distance:"$GRN8"$(printf '%*s' 3 $bounce_distance) pixel(s) per cycle"$GRN4" │"
+		echo -e "   │ "$GRNX"-t "$GRN6"top limit:"$GRN8"$(printf '%*s' 24 $limit_top) pixel(s)"$GRN4" │"
+		echo -e "   │ "$GRNX"-b "$GRN6"bottom limit:"$GRN8"$(printf '%*s' 21 $limit_bottom) pixel(s)"$GRN4" │"
+		echo -e "   │ "$GRNX"-l "$GRN6"left limit:"$GRN8"$(printf '%*s' 23 $limit_left) pixel(s)"$GRN4" │"
+		echo -e "   │ "$GRNX"-r "$GRN6"right limit:"$GRN8"$(printf '%*s' 22 $limit_right) pixel(s)"$GRN4" │"
 		echo -e "   ├──────────────╮                                 │"
 		echo -e "   │ "$GRNX"trigger apps"$GRN4" ╰─────────────────────────────────┤"
 		if [ $(ls "$configpath"/trigger_apps 2>/dev/null | wc -l | xargs) -eq 0 ]
