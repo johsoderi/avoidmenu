@@ -95,5 +95,7 @@ $ ./build.sh
 
 ## Authors and acknowledgments
 By johsoderi, dec 2021 - oct 2023
+
 Built with [autopilot-rs](https://github.com/autopilot-rs/autopilot-rs) by Michael Sanders
+
 Inspired by [Jarda Dvořák's answer](https://apple.stackexchange.com/a/394646/442504) to the apple.stackexchange.com question [Make the Menu Bar never show while in Full Screen](https://apple.stackexchange.com/questions/70985/make-the-menu-bar-never-show-while-in-full-screen)
