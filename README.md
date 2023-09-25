@@ -34,7 +34,7 @@ $ ./install.sh
 ```
 
 ## Usage
-<img src="./screenshots/status4.png"  style="height:30%; width:30%" >
+<img src="./screenshots/status4.png"  style="height:50%; width:50%" >
 
 ```
 usage: avoidmenu [OPTIONS] start|restart [APPNAME]
